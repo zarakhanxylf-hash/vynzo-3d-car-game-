@@ -15,7 +15,7 @@
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       color: #fff; z-index: 100; transition: opacity 0.5s ease;
     }
-    #loader h2 { font-size: 20px; margin-bottom: 12px; letter-spacing: 1px; color: #38bdf8; }
+    #loader h2 { font-size: 18px; margin-bottom: 12px; letter-spacing: 1px; color: #38bdf8; text-align: center; padding: 0 12px; }
     .progress-wrap { width: 78%; max-width: 340px; height: 10px; background: #1e293b; border-radius: 10px; overflow: hidden; }
     #progress-bar { width: 0%; height: 100%; background: linear-gradient(90deg, #38bdf8, #3b82f6); transition: width 0.2s; }
     #progress-text { margin-top: 10px; font-size: 13px; color: #94a3b8; text-align: center; padding: 0 16px; }
@@ -87,7 +87,7 @@
   <div id="loader">
     <h2 id="loader-title">LOADING BENTLEY & TOKYO MAP...</h2>
     <div class="progress-wrap"><div id="progress-bar"></div></div>
-    <div id="progress-text">Checking offline storage...</div>
+    <div id="progress-text">Starting...</div>
     <div id="cache-badge"></div>
   </div>
 
@@ -141,9 +141,8 @@
 
     const MAP_URL = "https://huggingface.co/datasets/zaeamlh/car-map/resolve/main/asphalt_8_tokyo.glb";
     const BENTLEY_URL = "https://raw.githubusercontent.com/zarakhanxylf-hash/New-model-map-charector-/main/vehicle_blue_train_bentley.glb";
-    // If Bentley faces sideways or backwards, change this to 0, Math.PI, Math.PI/2, or -Math.PI/2
     const BENTLEY_ROT_Y = Math.PI;
-    const BENTLEY_SCALE_LEN = 6.4; // Slightly bigger car
+    const BENTLEY_SCALE_LEN = 6.4;
 
     // ==================== INDEXEDDB OFFLINE CACHE ====================
     const DB_NAME = 'VynzoBentleyGameDB';
@@ -207,7 +206,7 @@
       return URL.createObjectURL(blob);
     }
 
-        // ==================== WEB AUDIO (ENGINE + HORN + CRASH SOUND) ====================
+    // ==================== WEB AUDIO (ENGINE + HORN + CRASH SOUND) ====================
     let audioCtx = null;
     let engineOsc = null;
     let engineGain = null;
@@ -251,10 +250,9 @@
     function playCrashSound() {
       if (!audioCtx || !soundEnabled) return;
       const now = Date.now();
-      if (now - lastCrashTime < 260) return; // Prevent sound spam
+      if (now - lastCrashTime < 260) return;
       lastCrashTime = now;
 
-      // Noise burst for metallic crunch
       const bufferSize = audioCtx.sampleRate * 0.25;
       const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
       const data = buffer.getChannelData(0);
@@ -277,7 +275,6 @@
       gain.connect(audioCtx.destination);
       noise.start();
 
-      // Low thud
       const thud = audioCtx.createOscillator();
       const thudGain = audioCtx.createGain();
       thud.type = 'sine';
@@ -318,7 +315,6 @@
       if (!soundEnabled) stopHorn();
     });
 
-    // Fullscreen Button
     document.getElementById('btn-full').addEventListener('click', () => {
       const doc = document.documentElement;
       if (!document.fullscreenElement) {
@@ -329,7 +325,7 @@
       }
     });
 
-        // ==================== THREE.JS SCENE ====================
+    // ==================== THREE.JS SCENE ====================
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x87ceeb);
     scene.fog = new THREE.Fog(0x87ceeb, 160, 750);
@@ -391,18 +387,18 @@
         const mesh = createBotMesh(spec.color);
         mesh.position.set(startPos.x + spec.xOffset, startPos.y, startPos.z + spec.zOffset);
         scene.add(mesh);
-        botCars.push({ mesh, speed: spec.speed, xOffset: spec.xOffset, zDist: Math.abs(spec.zOffset) });
+        botCars.push({ mesh, speed: spec.speed });
       });
     }
 
-    // ==================== LOAD BENTLEY & MAP ====================
+    // ==================== LOAD BENTLEY & MAP WITH PROGRESS ====================
     const loaderEl = document.getElementById('loader');
     const barEl = document.getElementById('progress-bar');
     const textEl = document.getElementById('progress-text');
     const badgeEl = document.getElementById('cache-badge');
 
-    async function loadBentley() {
-      const blobUrl = await fetchWithCache(BENTLEY_URL);
+    async function loadBentley(onProgress) {
+      const blobUrl = await fetchWithCache(BENTLEY_URL, onProgress);
       return new Promise((resolve, reject) => {
         gltfLoader.load(blobUrl, (gltf) => {
           const model = gltf.scene;
@@ -429,8 +425,20 @@
 
     (async () => {
       try {
-        await loadBentley();
+        textEl.textContent = "Downloading Bentley car (14.8 MB)...";
+        await loadBentley((pct, fromCache, loaded, total) => {
+          barEl.style.width = pct + '%';
+          if (fromCache) {
+            textEl.textContent = "Bentley loaded from Offline Storage!";
+          } else {
+            const loadedMB = (loaded / (1024 * 1024)).toFixed(1);
+            const totalMB = (total / (1024 * 1024)).toFixed(1);
+            textEl.textContent = `Car: ${pct}% (${loadedMB} MB / ${totalMB} MB)`;
+          }
+        });
 
+        barEl.style.width = '0%';
+        textEl.textContent = "Checking Tokyo Map offline storage...";
         const blobUrl = await fetchWithCache(MAP_URL, (pct, fromCache, loaded, total) => {
           barEl.style.width = pct + '%';
           if (fromCache) {
@@ -439,7 +447,7 @@
           } else {
             const loadedMB = (loaded / (1024 * 1024)).toFixed(1);
             const totalMB = (total / (1024 * 1024)).toFixed(1);
-            textEl.textContent = `${pct}% (${loadedMB} MB / ${totalMB} MB) - Downloading once...`;
+            textEl.textContent = `Map: ${pct}% (${loadedMB} MB / ${totalMB} MB) - Downloading once...`;
           }
         });
 
@@ -465,7 +473,7 @@
           setTimeout(() => loaderEl.style.display = 'none', 500);
         });
       } catch (err) {
-        textEl.textContent = "Error loading assets! Check internet for first-time download.";
+        textEl.textContent = "Error: " + (err.message || "Check internet for first-time download.");
         console.error(err);
       }
     })();
@@ -477,6 +485,15 @@
       speed = 0;
       camYaw = 0;
       snapToGround(car);
+    });
+
+    // Camera Mode Toggle
+    const camModes = ['Chase', 'Side', 'Front', 'Interior'];
+    let camModeIndex = 0;
+    document.getElementById('btn-cam').addEventListener('click', (e) => {
+      camModeIndex = (camModeIndex + 1) % camModes.length;
+      e.target.textContent = `📷 View: ${camModes[camModeIndex]}`;
+      camYaw = 0;
     });
 
     // ==================== CONTROLS ====================
@@ -519,7 +536,7 @@
       if (e.key === 'h') stopHorn();
     });
 
-    // 360° Touch / Mouse Camera Orbit (in Chase mode)
+    // 360° Touch / Mouse Camera Orbit
     let camYaw = 0;
     let camPitch = 0.32;
     let isDragging = false;
@@ -599,7 +616,7 @@
       return false;
     }
 
-        // ==================== MAIN LOOP ====================
+    // ==================== MAIN LOOP ====================
     let speed = 0;
     const maxSpeed = 1.85;
     const accel = 0.035;
@@ -640,19 +657,16 @@
 
       snapToGround(car);
 
-      // Update Bot Traffic Cars & Collision Check
       botCars.forEach(bot => {
         bot.mesh.position.z -= bot.speed;
         snapToGround(bot.mesh);
 
-        // Recycle bot ahead of player if too far behind
         if (bot.mesh.position.z < car.position.z - 220 || bot.mesh.position.z > car.position.z + 40) {
           bot.mesh.position.z = car.position.z - 120 - Math.random() * 80;
           bot.mesh.position.x = car.position.x + (Math.random() * 14 - 7);
           bot.mesh.position.y = car.position.y;
         }
 
-        // Player vs Bot Crash Check
         const dist = car.position.distanceTo(bot.mesh.position);
         if (dist < 4.0) {
           playCrashSound();
@@ -666,7 +680,6 @@
       updateEngineSound(Math.abs(speed));
       speedValEl.textContent = Math.round(Math.abs(speed) * 110);
 
-      // Update Camera Based on Selected Mode
       const mode = camModes[camModeIndex];
       const sinY = Math.sin(car.rotation.y);
       const cosY = Math.cos(car.rotation.y);

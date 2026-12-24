@@ -549,7 +549,9 @@
             model.position.x -= center.x;
             model.position.z -= center.z;
             model.position.y -= scaledBox.min.y;
+            model.position.y += (cfg.yOffset || 0);
             model.rotation.y = cfg.rotY;
+            
 
             currentCarModel = model;
             car.add(model);

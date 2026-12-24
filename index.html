@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Tokyo 3D Car Game</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-touch-callout: none; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #0a0e1a; font-family: system-ui, sans-serif; }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    /* Loading Screen */
+    #loader {
+      position: fixed; inset: 0; background: #0a0e1a;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: #fff; z-index: 100; transition: opacity 0.5s ease;
+    }
+    #loader h2 { font-size: 20px; margin-bottom: 12px; letter-spacing: 1px; color: #38bdf8; }
+    .progress-wrap { width: 75%; max-width: 320px; height: 10px; background: #1e293b; border-radius: 10px; overflow: hidden; }
+    #progress-bar { width: 0%; height: 100%; background: linear-gradient(90deg, #38bdf8, #3b82f6); transition: width 0.2s; }
+    #progress-text { margin-top: 10px; font-size: 14px; color: #94a3b8; }
+
+    /* Car Switcher UI */
+    #car-switcher {
+      position: fixed; top: 14px; right: 14px; z-index: 20;
+      display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end;
+    }
+    .car-btn {
+      padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.3);
+      background: rgba(15, 23, 42, 0.75); color: #fff; font-size: 12px; font-weight: 600;
+      backdrop-filter: blur(6px); cursor: pointer;
+    }
+    .car-btn.active { background: #38bdf8; color: #0f172a; border-color: #38bdf8; }
+
+    /* Mobile Touch Controls */
+    #controls {
+      position: fixed; bottom: 24px; left: 0; right: 0;
+      display: flex; justify-content: space-between; padding: 0 24px;
+      pointer-events: none; z-index: 10;
+    }
+    .btn-group { display: flex; gap: 14px; pointer-events: auto; }
+    .ctrl-btn {
+      width: 68px; height: 68px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.15); border: 2px solid rgba(255, 255, 255, 0.35);
+      backdrop-filter: blur(6px); color: #fff; font-size: 22px; font-weight: bold;
+      display: flex; align-items: center; justify-content: center;
+      touch-action: none;
+    }
+    .ctrl-btn:active, .ctrl-btn.active { background: rgba(56, 189, 248, 0.55); border-color: #38bdf8; transform: scale(0.95); }
+    .pedal-btn { width: 74px; height: 92px; border-radius: 16px; font-size: 14px; }
+  </style>
+</head>
+<body>
+
+  <!-- Loading Overlay -->
+  <div id="loader">
+    <h2 id="loader-title">LOADING TOKYO MAP...</h2>
+    <div class="progress-wrap"><div id="progress-bar"></div></div>
+    <div id="progress-text">0% (0 MB / 94.6 MB)</div>
+  </div>
+
+  <!-- Car Selector -->
+  <div id="car-switcher">
+    <button class="car-btn active" data-car="cybertruck">Cybertruck</button>
+    <button class="car-btn" data-car="corvette">Corvette C1</button>
+    <button class="car-btn" data-car="police">Police Van</button>
+  </div>
+
+  <!-- Mobile Controls -->
+  <div id="controls">
+    <div class="btn-group">
+      <div class="ctrl-btn" id="btn-left">◀</div>
+      <div class="ctrl-btn" id="btn-right">▶</div>
+    </div>
+    <div class="btn-group">
+      <div class="ctrl-btn pedal-btn" id="btn-brake">REV</div>
+      <div class="ctrl-btn pedal-btn" id="btn-gas">GAS</div>
+    </div>
+  </div>
+
+  <!-- Three.js & GLTFLoader -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+    const MAP_URL = "https://huggingface.co/datasets/zaeamlh/car-map/resolve/main/asphalt_8_tokyo.glb";
+
+    const CAR_URLS = {
+      cybertruck: "https://raw.githubusercontent.com/zarakhanxylf-hash/New-model-map-charector-/main/tesla_cybertruck_foundation_series_2024.glb",
+      corvette: "https://raw.githubusercontent.com/zarakhanxylf-hash/New-model-map-charector-/main/1960_chevrolet_corvette_c1.glb",
+      police: "https://raw.githubusercontent.com/zarakhanxylf-hash/New-model-map-charector-/main/police_car_-_belgian_vw_transporter.glb"
+    };
+
+    // Scene Setup
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x87ceeb);
+    scene.fog = new THREE.Fog(0x87ceeb, 150, 700);
+
+    const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.2, 1200);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.1;
+    document.body.appendChild(renderer.domElement);
+
+    // Lighting
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 1.4);
+    scene.add(hemiLight);
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.6);
+    dirLight.position.set(60, 140, 60);
+    scene.add(dirLight);
+
+    // Player Car Container
+    const car = new THREE.Group();
+    scene.add(car);
+    let currentCarModel = null;
+
+    const gltfLoader = new GLTFLoader();
+
+    // Auto-scale and load selected .glb car model
+    function loadCarModel(carKey) {
+      const url = CAR_URLS[carKey];
+      gltfLoader.load(
+        url,
+        (gltf) => {
+          if (currentCarModel) car.remove(currentCarModel);
+          const model = gltf.scene;
+
+          // Normalize car size to ~4.8 units length
+          const box = new THREE.Box3().setFromObject(model);
+          const size = new THREE.Vector3();
+          box.getSize(size);
+          const maxDim = Math.max(size.x, size.y, size.z);
+          const scale = maxDim > 0 ? 4.8 / maxDim : 1;
+          model.scale.setScalar(scale);
+
+          // Re-center bottom of tires at y = 0
+          const scaledBox = new THREE.Box3().setFromObject(model);
+          const center = new THREE.Vector3();
+          scaledBox.getCenter(center);
+          model.position.x -= center.x;
+          model.position.z -= center.z;
+          model.position.y -= scaledBox.min.y;
+
+          // Orient forward toward -Z (matches driving logic)
+          model.rotation.y = Math.PI;
+
+          currentCarModel = model;
+          car.add(model);
+        },
+        undefined,
+        (err) => console.error("Car load error:", err)
+      );
+    }
+
+    // Load default car (Cybertruck)
+    loadCarModel('cybertruck');
+
+    // Car Switcher Buttons
+    document.querySelectorAll('.car-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.car-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        loadCarModel(btn.dataset.car);
+      });
+    });
+
+    // Load GLB Map
+    const loaderEl = document.getElementById('loader');
+    const barEl = document.getElementById('progress-bar');
+    const textEl = document.getElementById('progress-text');
+
+    gltfLoader.load(
+      MAP_URL,
+      (gltf) => {
+        const map = gltf.scene;
+        map.position.set(0, 0, 0);
+        scene.add(map);
+
+        loaderEl.style.opacity = '0';
+        setTimeout(() => loaderEl.style.display = 'none', 500);
+      },
+      (xhr) => {
+        if (xhr.lengthComputable) {
+          const pct = Math.round((xhr.loaded / xhr.total) * 100);
+          const loadedMB = (xhr.loaded / (1024 * 1024)).toFixed(1);
+          const totalMB = (xhr.total / (1024 * 1024)).toFixed(1);
+          barEl.style.width = pct + '%';
+          textEl.textContent = `${pct}% (${loadedMB} MB / ${totalMB} MB)`;
+        }
+      },
+      (error) => {
+        textEl.textContent = "Error loading map! Check internet or URL.";
+        console.error(error);
+      }
+    );
+
+    // Controls State
+    const keys = { left: false, right: false, gas: false, brake: false };
+    function bindTouch(id, key) {
+      const el = document.getElementById(id);
+      const on = (e) => { e.preventDefault(); keys[key] = true; el.classList.add('active'); };
+      const off = (e) => { e.preventDefault(); keys[key] = false; el.classList.remove('active'); };
+      el.addEventListener('touchstart', on, { passive: false });
+      el.addEventListener('touchend', off, { passive: false });
+      el.addEventListener('mousedown', on);
+      el.addEventListener('mouseup', off);
+      el.addEventListener('mouseleave', off);
+    }
+    bindTouch('btn-left', 'left');
+    bindTouch('btn-right', 'right');
+    bindTouch('btn-gas', 'gas');
+    bindTouch('btn-brake', 'brake');
+
+    // Keyboard Support (PC টেস্টের জন্য)
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = true;
+      if (e.key === 'ArrowRight' || e.key === 'd') keys.right = true;
+      if (e.key === 'ArrowUp' || e.key === 'w') keys.gas = true;
+      if (e.key === 'ArrowDown' || e.key === 's') keys.brake = true;
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = false;
+      if (e.key === 'ArrowRight' || e.key === 'd') keys.right = false;
+      if (e.key === 'ArrowUp' || e.key === 'w') keys.gas = false;
+      if (e.key === 'ArrowDown' || e.key === 's') keys.brake = false;
+    });
+
+    // Driving Physics & Animation Loop
+    let speed = 0;
+    const maxSpeed = 1.8;
+    const accel = 0.035;
+    const friction = 0.985;
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      if (keys.gas) speed += accel;
+      if (keys.brake) speed -= accel;
+      speed *= friction;
+      speed = Math.max(-maxSpeed * 0.5, Math.min(maxSpeed, speed));
+
+      if (Math.abs(speed) > 0.01) {
+        const dir = speed > 0 ? 1 : -1;
+        if (keys.left) car.rotation.y += 0.035 * dir;
+        if (keys.right) car.rotation.y -= 0.035 * dir;
+      }
+
+      car.position.x -= Math.sin(car.rotation.y) * speed;
+      car.position.z -= Math.cos(car.rotation.y) * speed;
+
+      // Smooth Follow Camera
+      const camOffset = new THREE.Vector3(0, 4.5, 11).applyQuaternion(car.quaternion);
+      const targetPos = car.position.clone().add(camOffset);
+      camera.position.lerp(targetPos, 0.12);
+      camera.lookAt(car.position.x, car.position.y + 1.5, car.position.z);
+
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    // Resize Fix
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>Tokyo 3D Car Game</title>
+  <title>VYNZO Tokyo 3D Car Game</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-touch-callout: none; }
     body, html { width: 100%; height: 100%; overflow: hidden; background: #0a0e1a; font-family: system-ui, sans-serif; }
@@ -16,46 +16,69 @@
       color: #fff; z-index: 100; transition: opacity 0.5s ease;
     }
     #loader h2 { font-size: 20px; margin-bottom: 12px; letter-spacing: 1px; color: #38bdf8; }
-    .progress-wrap { width: 75%; max-width: 320px; height: 10px; background: #1e293b; border-radius: 10px; overflow: hidden; }
+    .progress-wrap { width: 78%; max-width: 340px; height: 10px; background: #1e293b; border-radius: 10px; overflow: hidden; }
     #progress-bar { width: 0%; height: 100%; background: linear-gradient(90deg, #38bdf8, #3b82f6); transition: width 0.2s; }
-    #progress-text { margin-top: 10px; font-size: 14px; color: #94a3b8; }
+    #progress-text { margin-top: 10px; font-size: 13px; color: #94a3b8; text-align: center; padding: 0 16px; }
+    #cache-badge { margin-top: 8px; font-size: 11px; color: #4ade80; }
+
+    /* Top UI Bar */
+    #top-left {
+      position: fixed; top: 14px; left: 12px; z-index: 20;
+      display: flex; flex-direction: column; gap: 6px; align-items: flex-start;
+    }
+    #cam-hint {
+      padding: 5px 9px; border-radius: 8px;
+      background: rgba(15, 23, 42, 0.65); color: #cbd5e1;
+      font-size: 10px; pointer-events: none;
+    }
+    .utility-btns { display: flex; gap: 6px; }
+    .util-btn {
+      padding: 7px 10px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.3);
+      background: rgba(15, 23, 42, 0.78); color: #fff; font-size: 11px; font-weight: 700;
+      backdrop-filter: blur(6px); cursor: pointer;
+    }
+    .util-btn:active { transform: scale(0.95); background: #38bdf8; color: #0f172a; }
 
     /* Car Switcher UI */
     #car-switcher {
-      position: fixed; top: 14px; right: 14px; z-index: 20;
-      display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end;
+      position: fixed; top: 14px; right: 12px; z-index: 20;
+      display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; max-width: 55%;
     }
     .car-btn {
-      padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.3);
-      background: rgba(15, 23, 42, 0.75); color: #fff; font-size: 12px; font-weight: 600;
+      padding: 7px 10px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.3);
+      background: rgba(15, 23, 42, 0.78); color: #fff; font-size: 11px; font-weight: 600;
       backdrop-filter: blur(6px); cursor: pointer;
     }
     .car-btn.active { background: #38bdf8; color: #0f172a; border-color: #38bdf8; }
 
-    /* Hint Text */
-    #cam-hint {
-      position: fixed; top: 16px; left: 14px; z-index: 20;
-      padding: 6px 10px; border-radius: 8px;
-      background: rgba(15, 23, 42, 0.65); color: #cbd5e1;
-      font-size: 11px; pointer-events: none;
+    /* Speedometer */
+    #speedo {
+      position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%);
+      z-index: 15; padding: 6px 14px; border-radius: 20px;
+      background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #fff; text-align: center; pointer-events: none;
     }
+    #speed-val { font-size: 20px; font-weight: 800; color: #38bdf8; line-height: 1; }
+    #speed-unit { font-size: 9px; color: #94a3b8; letter-spacing: 1px; }
 
     /* Mobile Touch Controls */
     #controls {
-      position: fixed; bottom: 24px; left: 0; right: 0;
-      display: flex; justify-content: space-between; padding: 0 20px;
-      pointer-events: none; z-index: 10;
+      position: fixed; bottom: 22px; left: 0; right: 0;
+      display: flex; justify-content: space-between; padding: 0 16px;
+      pointer-events: none; z-index: 10; align-items: flex-end;
     }
-    .btn-group { display: flex; gap: 12px; pointer-events: auto; align-items: flex-end; }
+    .btn-group { display: flex; gap: 10px; pointer-events: auto; align-items: flex-end; }
     .ctrl-btn {
-      width: 66px; height: 66px; border-radius: 50%;
-      background: rgba(255, 255, 255, 0.15); border: 2px solid rgba(255, 255, 255, 0.35);
-      backdrop-filter: blur(6px); color: #fff; font-size: 22px; font-weight: bold;
+      width: 62px; height: 62px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.16); border: 2px solid rgba(255, 255, 255, 0.35);
+      backdrop-filter: blur(6px); color: #fff; font-size: 20px; font-weight: bold;
       display: flex; align-items: center; justify-content: center;
       touch-action: none;
     }
-    .ctrl-btn:active, .ctrl-btn.active { background: rgba(56, 189, 248, 0.55); border-color: #38bdf8; transform: scale(0.95); }
-    .pedal-btn { width: 72px; height: 88px; border-radius: 16px; font-size: 14px; }
+    .ctrl-btn:active, .ctrl-btn.active { background: rgba(56, 189, 248, 0.6); border-color: #38bdf8; transform: scale(0.94); }
+    .pedal-btn { width: 64px; height: 84px; border-radius: 16px; font-size: 13px; }
+    #btn-horn { width: 52px; height: 52px; font-size: 18px; border-color: #facc15; color: #facc15; }
+    #btn-horn.active { background: rgba(250, 204, 21, 0.45); }
   </style>
 </head>
 <body>
@@ -64,16 +87,30 @@
   <div id="loader">
     <h2 id="loader-title">LOADING TOKYO MAP...</h2>
     <div class="progress-wrap"><div id="progress-bar"></div></div>
-    <div id="progress-text">0% (0 MB / 94.6 MB)</div>
+    <div id="progress-text">Checking offline storage...</div>
+    <div id="cache-badge"></div>
   </div>
 
-  <div id="cam-hint">Swipe screen for 360° camera</div>
+  <!-- Top Left Controls -->
+  <div id="top-left">
+    <div id="cam-hint">Swipe screen for 360° camera</div>
+    <div class="utility-btns">
+      <button class="util-btn" id="btn-reset">↺ Reset</button>
+      <button class="util-btn" id="btn-sound">🔊 Sound ON</button>
+    </div>
+  </div>
 
   <!-- Car Selector -->
   <div id="car-switcher">
     <button class="car-btn active" data-car="cybertruck">Cybertruck</button>
     <button class="car-btn" data-car="corvette">Corvette C1</button>
     <button class="car-btn" data-car="police">Police Van</button>
+  </div>
+
+  <!-- Speedometer -->
+  <div id="speedo">
+    <div id="speed-val">0</div>
+    <div id="speed-unit">KM/H</div>
   </div>
 
   <!-- Mobile Controls -->
@@ -83,6 +120,7 @@
       <div class="ctrl-btn" id="btn-right">▶</div>
     </div>
     <div class="btn-group">
+      <div class="ctrl-btn" id="btn-horn">📯</div>
       <div class="ctrl-btn pedal-btn" id="btn-brake">REV</div>
       <div class="ctrl-btn pedal-btn" id="btn-gas">GAS</div>
     </div>
@@ -104,13 +142,190 @@
 
     const MAP_URL = "https://huggingface.co/datasets/zaeamlh/car-map/resolve/main/asphalt_8_tokyo.glb";
 
-    const CAR_URLS = {
-      cybertruck: "https://raw.githubusercontent.com/zarakhanxylf-hash/New-model-map-charector-/main/tesla_cybertruck_foundation_series_2024.glb",
-      corvette: "https://raw.githubusercontent.com/zarakhanxylf-hash/New-model-map-charector-/main/1960_chevrolet_corvette_c1.glb",
-      police: "https://raw.githubusercontent.com/zarakhanxylf-hash/New-model-map-charector-/main/police_car_-_belgian_vw_transporter.glb"
+    // CAR CONFIG: Adjust rotY if any car still faces wrong direction (0, Math.PI, Math.PI/2, -Math.PI/2)
+    const CAR_CONFIG = {
+      cybertruck: {
+        url: "https://raw.githubusercontent.com/zarakhanxylf-hash/New-model-map-charector-/main/tesla_cybertruck_foundation_series_2024.glb",
+        rotY: Math.PI,
+        soundType: 'electric'
+      },
+      corvette: {
+        url: "https://raw.githubusercontent.com/zarakhanxylf-hash/New-model-map-charector-/main/1960_chevrolet_corvette_c1.glb",
+        rotY: 0,
+        soundType: 'v8'
+      },
+      police: {
+        url: "https://raw.githubusercontent.com/zarakhanxylf-hash/New-model-map-charector-/main/police_car_-_belgian_vw_transporter.glb",
+        rotY: -Math.PI / 2,
+        soundType: 'diesel'
+      }
     };
 
-    // Scene Setup
+    let activeCarKey = 'cybertruck';
+
+    // ==================== INDEXEDDB OFFLINE CACHE ====================
+    const DB_NAME = 'VynzoTokyoCarGameDB';
+    const STORE_NAME = 'assets';
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME);
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function getCachedAsset(key) {
+      try {
+        const db = await openDB();
+        return await new Promise((resolve) => {
+          const tx = db.transaction(STORE_NAME, 'readonly');
+          const req = tx.objectStore(STORE_NAME).get(key);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch { return null; }
+    }
+
+    async function setCachedAsset(key, blob) {
+      try {
+        const db = await openDB();
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put(blob, key);
+      } catch (e) { console.warn('Cache save failed:', e); }
+    }
+
+    async function fetchWithCache(url, onProgress) {
+      const cached = await getCachedAsset(url);
+      if (cached) {
+        if (onProgress) onProgress(100, true);
+        return URL.createObjectURL(cached);
+      }
+
+      const response = await fetch(url);
+      if (!response.ok) throw new Error('Network error');
+      const total = Number(response.headers.get('content-length')) || 0;
+      const reader = response.body.getReader();
+      const chunks = [];
+      let loaded = 0;
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        loaded += value.length;
+        if (onProgress && total > 0) {
+          onProgress(Math.round((loaded / total) * 100), false, loaded, total);
+        }
+      }
+
+      const blob = new Blob(chunks);
+      await setCachedAsset(url, blob);
+      return URL.createObjectURL(blob);
+    }
+
+    // ==================== WEB AUDIO ENGINE (3 SOUNDS + HORN) ====================
+    let audioCtx = null;
+    let engineOsc = null;
+    let engineGain = null;
+    let soundEnabled = true;
+    let hornOsc = null;
+    let hornGain = null;
+    let sirenTimer = null;
+
+    function initAudio() {
+      if (audioCtx) {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        return;
+      }
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      engineOsc = audioCtx.createOscillator();
+      engineGain = audioCtx.createGain();
+      engineGain.gain.value = 0.0;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 400;
+
+      engineOsc.connect(filter);
+      filter.connect(engineGain);
+      engineGain.connect(audioCtx.destination);
+      engineOsc.start();
+      applyCarEngineTone(CAR_CONFIG[activeCarKey].soundType);
+    }
+
+    function applyCarEngineTone(type) {
+      if (!engineOsc) return;
+      if (type === 'electric') engineOsc.type = 'sine';      // Cybertruck smooth hum
+      else if (type === 'v8') engineOsc.type = 'sawtooth';   // Corvette deep V8 rumble
+      else engineOsc.type = 'triangle';                      // Police Van diesel
+    }
+
+    function updateEngineSound(absSpeed) {
+      if (!audioCtx || !engineOsc || !engineGain) return;
+      if (!soundEnabled) {
+        engineGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.08);
+        return;
+      }
+      const type = CAR_CONFIG[activeCarKey].soundType;
+      let baseFreq = 65, maxFreq = 220, vol = 0.08;
+      if (type === 'electric') { baseFreq = 120; maxFreq = 520; vol = 0.05; }
+      else if (type === 'v8') { baseFreq = 48; maxFreq = 185; vol = 0.09; }
+      else if (type === 'diesel') { baseFreq = 58; maxFreq = 165; vol = 0.08; }
+
+      const ratio = Math.min(absSpeed / 1.6, 1);
+      engineOsc.frequency.setTargetAtTime(baseFreq + ratio * (maxFreq - baseFreq), audioCtx.currentTime, 0.05);
+      engineGain.gain.setTargetAtTime(vol * (0.4 + ratio * 0.6), audioCtx.currentTime, 0.08);
+    }
+
+    function startHorn() {
+      initAudio();
+      if (!soundEnabled || hornOsc) return;
+      hornOsc = audioCtx.createOscillator();
+      hornGain = audioCtx.createGain();
+      hornGain.gain.value = 0.14;
+      hornOsc.connect(hornGain);
+      hornGain.connect(audioCtx.destination);
+
+      if (activeCarKey === 'police') {
+        // Police Siren Horn
+        hornOsc.type = 'sawtooth';
+        let high = true;
+        hornOsc.frequency.value = 880;
+        sirenTimer = setInterval(() => {
+          if (hornOsc) hornOsc.frequency.setTargetAtTime(high ? 660 : 880, audioCtx.currentTime, 0.04);
+          high = !high;
+        }, 280);
+      } else if (activeCarKey === 'cybertruck') {
+        hornOsc.type = 'triangle';
+        hornOsc.frequency.value = 440;
+      } else {
+        hornOsc.type = 'square';
+        hornOsc.frequency.value = 320;
+      }
+      hornOsc.start();
+    }
+
+    function stopHorn() {
+      if (sirenTimer) { clearInterval(sirenTimer); sirenTimer = null; }
+      if (hornOsc) {
+        try { hornOsc.stop(); hornOsc.disconnect(); } catch {}
+        hornOsc = null;
+      }
+    }
+
+    document.getElementById('btn-sound').addEventListener('click', (e) => {
+      initAudio();
+      soundEnabled = !soundEnabled;
+      e.target.textContent = soundEnabled ? '🔊 Sound ON' : '🔇 Sound OFF';
+      if (!soundEnabled) stopHorn();
+    });
+
+    // ==================== THREE.JS SCENE ====================
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x87ceeb);
     scene.fog = new THREE.Fog(0x87ceeb, 150, 700);
@@ -123,27 +338,27 @@
     renderer.toneMappingExposure = 1.1;
     document.body.appendChild(renderer.domElement);
 
-    // Lighting
     const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 1.4);
     scene.add(hemiLight);
     const dirLight = new THREE.DirectionalLight(0xffffff, 1.6);
     dirLight.position.set(60, 140, 60);
     scene.add(dirLight);
 
-    // Player Car Container
     const car = new THREE.Group();
     scene.add(car);
     let currentCarModel = null;
-
-    // Collision Mesh List
     const mapMeshes = [];
     const gltfLoader = new GLTFLoader();
 
-    function loadCarModel(carKey) {
-      const url = CAR_URLS[carKey];
-      gltfLoader.load(
-        url,
-        (gltf) => {
+    // Starting Position Storage
+    const startPos = { x: 0, y: 2, z: 0, rotY: 0 };
+
+    async function loadCarModel(carKey) {
+      activeCarKey = carKey;
+      applyCarEngineTone(CAR_CONFIG[carKey].soundType);
+      try {
+        const blobUrl = await fetchWithCache(CAR_CONFIG[carKey].url);
+        gltfLoader.load(blobUrl, (gltf) => {
           if (currentCarModel) car.remove(currentCarModel);
           const model = gltf.scene;
 
@@ -160,71 +375,87 @@
           model.position.x -= center.x;
           model.position.z -= center.z;
           model.position.y -= scaledBox.min.y;
-          model.rotation.y = Math.PI;
+          model.rotation.y = CAR_CONFIG[carKey].rotY;
 
           currentCarModel = model;
           car.add(model);
-        },
-        undefined,
-        (err) => console.error("Car load error:", err)
-      );
+        });
+      } catch (err) {
+        console.error("Car load error:", err);
+      }
     }
 
     loadCarModel('cybertruck');
 
     document.querySelectorAll('.car-btn').forEach(btn => {
       btn.addEventListener('click', () => {
+        initAudio();
         document.querySelectorAll('.car-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         loadCarModel(btn.dataset.car);
       });
     });
 
-    // Load GLB Map & Collect Meshes for Bridge/Wall Raycasting
+    // Reset Car Button
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      car.position.set(startPos.x, startPos.y, startPos.z);
+      car.rotation.y = startPos.rotY;
+      speed = 0;
+      camYaw = 0;
+      snapToGround();
+    });
+
+    // Load Map with Offline Cache
     const loaderEl = document.getElementById('loader');
     const barEl = document.getElementById('progress-bar');
     const textEl = document.getElementById('progress-text');
+    const badgeEl = document.getElementById('cache-badge');
 
-    gltfLoader.load(
-      MAP_URL,
-      (gltf) => {
-        const map = gltf.scene;
-        map.position.set(0, 0, 0);
-        scene.add(map);
-
-        map.traverse((child) => {
-          if (child.isMesh) {
-            child.updateMatrixWorld(true);
-            mapMeshes.push(child);
+    (async () => {
+      try {
+        const blobUrl = await fetchWithCache(MAP_URL, (pct, fromCache, loaded, total) => {
+          barEl.style.width = pct + '%';
+          if (fromCache) {
+            textEl.textContent = "Loaded from Offline Storage (100%)";
+            badgeEl.textContent = "✓ Offline Mode Ready";
+          } else {
+            const loadedMB = (loaded / (1024 * 1024)).toFixed(1);
+            const totalMB = (total / (1024 * 1024)).toFixed(1);
+            textEl.textContent = `${pct}% (${loadedMB} MB / ${totalMB} MB) - Downloading once...`;
           }
         });
 
-        // Initial snap to road height
-        snapToGround();
+        gltfLoader.load(blobUrl, (gltf) => {
+          const map = gltf.scene;
+          map.position.set(0, 0, 0);
+          scene.add(map);
 
-        loaderEl.style.opacity = '0';
-        setTimeout(() => loaderEl.style.display = 'none', 500);
-      },
-      (xhr) => {
-        if (xhr.lengthComputable) {
-          const pct = Math.round((xhr.loaded / xhr.total) * 100);
-          const loadedMB = (xhr.loaded / (1024 * 1024)).toFixed(1);
-          const totalMB = (xhr.total / (1024 * 1024)).toFixed(1);
-          barEl.style.width = pct + '%';
-          textEl.textContent = `${pct}% (${loadedMB} MB / ${totalMB} MB)`;
-        }
-      },
-      (error) => {
-        textEl.textContent = "Error loading map! Check internet or URL.";
-        console.error(error);
+          map.traverse((child) => {
+            if (child.isMesh) {
+              child.updateMatrixWorld(true);
+              mapMeshes.push(child);
+            }
+          });
+
+          snapToGround();
+          startPos.x = car.position.x;
+          startPos.y = car.position.y;
+          startPos.z = car.position.z;
+
+          loaderEl.style.opacity = '0';
+          setTimeout(() => loaderEl.style.display = 'none', 500);
+        });
+      } catch (err) {
+        textEl.textContent = "Error loading map! Please check internet for first-time download.";
+        console.error(err);
       }
-    );
+    })();
 
-    // Controls State
+    // ==================== CONTROLS ====================
     const keys = { left: false, right: false, gas: false, brake: false };
     function bindTouch(id, key) {
       const el = document.getElementById(id);
-      const on = (e) => { e.preventDefault(); e.stopPropagation(); keys[key] = true; el.classList.add('active'); };
+      const on = (e) => { e.preventDefault(); e.stopPropagation(); initAudio(); keys[key] = true; el.classList.add('active'); };
       const off = (e) => { e.preventDefault(); e.stopPropagation(); keys[key] = false; el.classList.remove('active'); };
       el.addEventListener('touchstart', on, { passive: false });
       el.addEventListener('touchend', off, { passive: false });
@@ -237,17 +468,27 @@
     bindTouch('btn-gas', 'gas');
     bindTouch('btn-brake', 'brake');
 
+    const hornEl = document.getElementById('btn-horn');
+    hornEl.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); hornEl.classList.add('active'); startHorn(); }, { passive: false });
+    hornEl.addEventListener('touchend', (e) => { e.preventDefault(); e.stopPropagation(); hornEl.classList.remove('active'); stopHorn(); }, { passive: false });
+    hornEl.addEventListener('mousedown', (e) => { e.preventDefault(); hornEl.classList.add('active'); startHorn(); });
+    hornEl.addEventListener('mouseup', () => { hornEl.classList.remove('active'); stopHorn(); });
+    hornEl.addEventListener('mouseleave', () => { hornEl.classList.remove('active'); stopHorn(); });
+
     window.addEventListener('keydown', (e) => {
+      initAudio();
       if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = true;
       if (e.key === 'ArrowRight' || e.key === 'd') keys.right = true;
       if (e.key === 'ArrowUp' || e.key === 'w') keys.gas = true;
       if (e.key === 'ArrowDown' || e.key === 's') keys.brake = true;
+      if (e.key === 'h') startHorn();
     });
     window.addEventListener('keyup', (e) => {
       if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = false;
       if (e.key === 'ArrowRight' || e.key === 'd') keys.right = false;
       if (e.key === 'ArrowUp' || e.key === 'w') keys.gas = false;
       if (e.key === 'ArrowDown' || e.key === 's') keys.brake = false;
+      if (e.key === 'h') stopHorn();
     });
 
     // 360° Touch / Mouse Camera Orbit
@@ -271,33 +512,14 @@
       const dx = e.touches[0].clientX - lastX;
       const dy = e.touches[0].clientY - lastY;
       lastX = e.touches[0].clientX;
-      lastY = e.touches[0].clientY;
-      camYaw -= dx * 0.008;
-      camPitch = Math.max(0.12, Math.min(1.15, camPitch + dy * 0.006));
-      lastDragTime = Date.now();
-    }, { passive: true });
-
-    renderer.domElement.addEventListener('touchend', () => { isDragging = false; });
-
-    renderer.domElement.addEventListener('mousedown', (e) => {
-      isDragging = true;
-      lastX = e.clientX;
-      lastY = e.clientY;
-      lastDragTime = Date.now();
-    });
-    window.addEventListener('mousemove', (e) => {
-      if (!isDragging) return;
-      const dx = e.clientX - lastX;
-      const dy = e.clientY - lastY;
-      lastX = e.clientX;
-      lastY = e.clientY;
+      lastY = e.touches[0].clientY;            
       camYaw -= dx * 0.008;
       camPitch = Math.max(0.12, Math.min(1.15, camPitch + dy * 0.006));
       lastDragTime = Date.now();
     });
     window.addEventListener('mouseup', () => { isDragging = false; });
 
-    // Raycasters for Ground (Bridge) & Wall Collision
+    // Raycasters for Bridge & Wall Collision
     const raycaster = new THREE.Raycaster();
     const downDir = new THREE.Vector3(0, -1, 0);
 
@@ -325,11 +547,12 @@
       return hits.length > 0;
     }
 
-    // Driving Physics & Animation Loop
+    // Physics Loop
     let speed = 0;
     const maxSpeed = 1.6;
     const accel = 0.032;
     const friction = 0.982;
+    const speedValEl = document.getElementById('speed-val');
 
     function animate() {
       requestAnimationFrame(animate);
@@ -348,7 +571,6 @@
       const moveX = -Math.sin(car.rotation.y) * speed;
       const moveZ = -Math.cos(car.rotation.y) * speed;
 
-      // Wall Collision Check (Stop car if hitting building/wall)
       if (!checkWallCollision(moveX, moveZ)) {
         car.position.x += moveX;
         car.position.z += moveZ;
@@ -356,15 +578,14 @@
         speed = -speed * 0.3;
       }
 
-      // Bridge / Road Height Follow
       snapToGround();
+      updateEngineSound(Math.abs(speed));
+      speedValEl.textContent = Math.round(Math.abs(speed) * 110);
 
-      // Auto-recenter camera slightly after 2.5s of no touch while driving
       if (!isDragging && Math.abs(speed) > 0.15 && Date.now() - lastDragTime > 2500) {
         camYaw = THREE.MathUtils.lerp(camYaw, 0, 0.03);
       }
 
-      // 360° Orbit Follow Camera
       const dist = 12;
       const totalAngle = car.rotation.y + camYaw;
       const camX = car.position.x + Math.sin(totalAngle) * dist * Math.cos(camPitch);
@@ -378,7 +599,6 @@
     }
     animate();
 
-    // Resize Fix
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
@@ -387,5 +607,3 @@
   </script>
 </body>
 </html>
-
-     
